@@ -8,6 +8,19 @@ let timerEnd = 0;
 let currentAnswers = [];
 let currentQuestionIndex = -1;
 const SHAPES = ["triangle", "diamond", "circle", "square"];
+let serverConfig = { serverKey: false, provider: "gemini", model: "" };
+
+fetch("/config", { cache: "no-store" })
+  .then((r) => (r.ok ? r.json() : null))
+  .then((cfg) => {
+    if (!cfg) return;
+    serverConfig = cfg;
+    if (cfg.serverKey) {
+      document.getElementById("keyFields").classList.add("hidden");
+      document.getElementById("serverKeyNote").classList.remove("hidden");
+    }
+  })
+  .catch(() => {});
 
 function normalize(text) {
   return String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -176,13 +189,15 @@ document.getElementById("join").onclick = async () => {
   const pin = document.getElementById("pin").value.trim();
   const name = document.getElementById("name").value.trim();
   joinStatus.textContent = "Joining game...";
-  const body = {
-    pin,
-    name,
-    provider: document.getElementById("provider").value,
-    apiKey: document.getElementById("apiKey").value.trim(),
-    model: document.getElementById("model").value.trim(),
-  };
+  const body = serverConfig.serverKey
+    ? { pin, name, provider: serverConfig.provider, apiKey: "", model: serverConfig.model }
+    : {
+        pin,
+        name,
+        provider: document.getElementById("provider").value,
+        apiKey: document.getElementById("apiKey").value.trim(),
+        model: document.getElementById("model").value.trim(),
+      };
   const res = await fetch("/join", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

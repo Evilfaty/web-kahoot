@@ -9,9 +9,36 @@ app.use(express.static(path.join(__dirname, "..", "public")));
 
 const sessions = new Map();
 
+// Server-side API key. Set these in the host settings (Render > Environment).
+// GEMINI_API_KEY is the default key. OPENAI_API_KEY is optional.
+function getServerConfig(provider) {
+  const geminiKey = (process.env.GEMINI_API_KEY || "").trim();
+  const openaiKey = (process.env.OPENAI_API_KEY || "").trim();
+  if (provider === "openai") return { provider: "openai", apiKey: openaiKey };
+  return { provider: "gemini", apiKey: geminiKey };
+}
+
+app.get("/config", (req, res) => {
+  const geminiKey = (process.env.GEMINI_API_KEY || "").trim();
+  const openaiKey = (process.env.OPENAI_API_KEY || "").trim();
+  const provider = (process.env.AI_PROVIDER || (geminiKey ? "gemini" : openaiKey ? "openai" : "gemini")).trim();
+  res.set("Cache-Control", "no-store");
+  res.json({
+    serverKey: Boolean(geminiKey || openaiKey),
+    provider,
+    model: (process.env.AI_MODEL || "").trim(),
+  });
+});
+
 app.post("/join", async (req, res) => {
-  const { pin, name, provider, apiKey, model } = req.body;
-  try {
+  const { pin, name, provider: reqProvider, apiKey: reqKey, model: reqModel } = req.body;
+  try { 
+    // Use the server key when one is set. A key typed in the page is only a fallback.
+    const serverCfg = getServerConfig(reqProvider);
+    const provider = serverCfg.apiKey ? serverCfg.provider : reqProvider;
+    const apiKey = (reqKey && reqKey.trim()) || serverCfg.apiKey;
+    const model = (reqModel && reqModel.trim()) || (serverCfg.apiKey ? process.env.AI_MODEL || "" : "");
+    if (!apiKey) throw new Error("API key is not set. Add GEMINI_API_KEY in the host settings.");
     const { sessionId } = await acquireSession(pin);
     const sid = Math.random().toString(36).slice(2);
     const sseClients = new Set();
