@@ -1,0 +1,13 @@
+{
+  "name": "kahoot-web",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": { "start": "node index.js" },
+  "dependencies": {
+    "express": "^4.19.2",
+    "axios": "^1.7.2",
+    "cometd": "^7.0.0",
+    "xmlhttprequest": "^1.8.0"
+  }
+}
