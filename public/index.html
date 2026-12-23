@@ -110,18 +110,13 @@
     .answer-tile.chosen { outline: 5px solid #ffffff; outline-offset: -5px; box-shadow: 0 4px 0 rgba(0,0,0,0.22), inset 0 0 0 999px rgba(0,0,0,0.12); }
     .pick-dot {
       position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
-      width: clamp(12px, 1.6vw, 18px); height: clamp(12px, 1.6vw, 18px); border-radius: 50%;
-      background: #ffd43b; border: 3px solid #fff;
-      box-shadow: 0 0 0 5px rgba(255, 212, 59, 0.35); animation: pulse 1.1s ease-in-out infinite;
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #fff;
     }
     .pick-label {
       position: absolute; right: 12px; bottom: 7px; font-size: 10px; font-weight: 800;
       letter-spacing: 0.06em; text-transform: uppercase; background: rgba(0,0,0,0.35);
       padding: 2px 7px; border-radius: 999px;
-    }
-    @keyframes pulse {
-      0%, 100% { box-shadow: 0 0 0 5px rgba(255, 212, 59, 0.35); }
-      50% { box-shadow: 0 0 0 10px rgba(255, 212, 59, 0.12); }
     }
     @media (max-width: 640px) {
       .kh-header { padding: 8px 10px; min-height: 46px; }
@@ -161,10 +156,6 @@
       <div class="kh-middle">
         <div class="ring-wrap">
           <div id="timer" class="ring">--</div>
-        </div>
-        <div class="ring-wrap">
-          <div class="ring right">AI</div>
-          <div class="ring-label">Helper</div>
         </div>
       </div>
       <div id="answers" class="answers-grid"></div>
