@@ -9,18 +9,24 @@ app.use(express.static(path.join(__dirname, "..", "public")));
 
 const sessions = new Map();
 
-// Server-side API key. Every player uses this key.
-// Set GEMINI_API_KEY in the host settings (Render > Environment).
+// Server-side API keys. Every player uses these keys.
+// Set GEMINI_API_KEY (primary) and GROQ_API_KEY (backup) in the host settings (Render > Environment).
 function getServerConfig() {
-  const geminiKey = (process.env.GEMINI_API_KEY || "").trim();
-  return { provider: "gemini", apiKey: geminiKey, model: (process.env.AI_MODEL || "").trim() };
+  return {
+    geminiKey: (process.env.GEMINI_API_KEY || "").trim(),
+    geminiModel: (process.env.AI_MODEL || "").trim(),
+    groqKey: (process.env.GROQ_API_KEY || "").trim(),
+    groqModel: (process.env.GROQ_MODEL || "").trim(),
+  };
 }
 
 app.post("/join", async (req, res) => {
   const { pin, name } = req.body;
   try {
-    const { provider, apiKey, model } = getServerConfig();
-    if (!apiKey) throw new Error("API key is not set. Add GEMINI_API_KEY in the host settings.");
+    const aiConfig = getServerConfig();
+    if (!aiConfig.geminiKey && !aiConfig.groqKey) {
+      throw new Error("API key is not set. Add GEMINI_API_KEY or GROQ_API_KEY in the host settings.");
+    }
     const { sessionId } = await acquireSession(pin);
     const sid = Math.random().toString(36).slice(2);
     const sseClients = new Set();
@@ -58,8 +64,9 @@ app.post("/join", async (req, res) => {
       let suggestion = "";
       const aiStart = Date.now();
       try {
-        suggestion = await solveWithAI(q, answers, provider, apiKey, model);
-        console.log(`[${pin}] AI ok in ${Date.now() - aiStart} ms: ${suggestion}`);
+        const result = await solveWithAI(q, answers, aiConfig);
+        suggestion = result.answer;
+        console.log(`[${pin}] AI ok via ${result.used} in ${Date.now() - aiStart} ms: ${suggestion}`);
       } catch (e) {
         suggestion = "AI error: " + e.message;
         console.log(`[${pin}] AI failed in ${Date.now() - aiStart} ms: ${e.message}`);
