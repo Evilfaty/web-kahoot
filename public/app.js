@@ -10,12 +10,19 @@ let currentQuestionIndex = -1;
 const SHAPES = ["triangle", "diamond", "circle", "square"];
 
 function normalize(text) {
-  return String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return String(text || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 
 function findSuggestedIndex(answers, suggestion) {
-  const target = normalize(suggestion);
-  if (!target || target.startsWith("ai error")) return -1;
+  const raw = String(suggestion || "").trim();
+  if (!raw || raw.toLowerCase().startsWith("ai error")) return -1;
+  const num = raw.match(/^\s*([1-9])\s*[\).:]?\s*$/);
+  if (num) {
+    const idx = Number(num[1]) - 1;
+    if (idx >= 0 && idx < answers.length) return idx;
+  }
+  const target = normalize(raw);
+  if (!target) return -1;
   let exact = -1;
   answers.forEach((a, i) => {
     if (normalize(a) === target) exact = i;

@@ -31,7 +31,7 @@ async function callGemini(model, prompt, apiKey, timeoutMs) {
 
 async function solveWithAI(question, answers, provider, apiKey, model) {
   const prompt =
-    `Answer this multiple-choice question. Reply with ONLY the exact text of the correct option.\n` +
+    `Answer this multiple-choice question. Reply with ONLY the number (1, 2, 3 or 4) of the correct option.\n` +
     `Question: ${question}\n` +
     `${answers.map((a, i) => `${i + 1}. ${a}`).join("\n")}`;
 
