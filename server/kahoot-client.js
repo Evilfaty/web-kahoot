@@ -4,7 +4,21 @@ const XMLHttpRequest = require("xmlhttprequest").XMLHttpRequest;
 
 const USER_AGENT = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15";
 
-// CometD expects browser globals. Node has WebSocket, but no window or XMLHttpRequest.
+// Node 20 has no built-in WebSocket. Use the ws package, and send the headers
+// that a real Kahoot player page sends.
+function getWebSocketImpl() {
+  if (typeof global.WebSocket !== "undefined") return global.WebSocket;
+  const Ws = require("ws");
+  return class KahootWebSocket extends Ws {
+    constructor(url, protocols) {
+      const headers = { Origin: "https://kahoot.it", "User-Agent": USER_AGENT };
+      if (protocols === undefined) super(url, { headers });
+      else super(url, protocols, { headers });
+    }
+  };
+}
+
+// CometD expects browser globals. Node has no window or XMLHttpRequest.
 function ensureBrowserGlobals() {
   if (typeof global.window !== "undefined") return;
   XMLHttpRequest.UNSENT = 0;
@@ -14,7 +28,7 @@ function ensureBrowserGlobals() {
   XMLHttpRequest.DONE = 4;
   global.window = {
     XMLHttpRequest,
-    WebSocket: global.WebSocket,
+    WebSocket: getWebSocketImpl(),
     setTimeout,
     clearTimeout,
     console,
@@ -92,6 +106,9 @@ function connectKahoot(pin, sessionId, name, onQuestion, onJoined, onError, onSt
     url: `wss://kahoot.it/cometd/${pin}/${sessionId}`,
     requestHeaders: { "User-Agent": USER_AGENT },
   });
+  // Kahoot needs a WebSocket. Do not fall back to long-polling on the wss URL.
+  client.unregisterTransport("long-polling");
+  client.unregisterTransport("callback-polling");
 
   const nickname = (name && String(name).trim().slice(0, 24)) || ("player" + Math.random().toString(36).slice(2, 7));
 
@@ -139,7 +156,8 @@ function connectKahoot(pin, sessionId, name, onQuestion, onJoined, onError, onSt
 
   client.handshake((reply) => {
     if (!reply.successful) {
-      console.log("kahoot handshake failed");
+      const f = reply.failure || {};
+      console.log("kahoot handshake failed", f.reason || f.message || f.error || f.exception?.message || "unknown");
       if (onError) onError("Kahoot handshake failed");
       return;
     }
