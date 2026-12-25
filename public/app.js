@@ -8,6 +8,7 @@ let timerEnd = 0;
 let currentAnswers = [];
 let currentQuestionIndex = -1;
 let aiHidden = false;
+let statusBeforeHide = "";
 const SHAPES = ["triangle", "diamond", "circle", "square"];
 
 function normalize(text) {
@@ -243,21 +244,30 @@ document.getElementById("join").onclick = async () => {
   poll();
 };
 
-document.getElementById("hideAi").onclick = () => {
-  aiHidden = !aiHidden;
+function setAiHidden(hidden) {
+  aiHidden = !!hidden;
   document.body.classList.toggle("ai-hidden", aiHidden);
-  document.getElementById("hideAi").classList.toggle("on", aiHidden);
-  document.getElementById("hideAi").title = aiHidden ? "Show AI help" : "Hide AI help";
+  const btn = document.getElementById("hideAi");
+  btn.classList.toggle("on", aiHidden);
+  btn.title = aiHidden ? "Show AI help" : "Hide AI help";
+  btn.setAttribute("aria-label", btn.title);
   if (aiHidden) {
+    statusBeforeHide = document.getElementById("status").textContent;
     setGameStatus("");
-  } else {
-    const lastSuggestion = window.__lastSuggestion || "";
-    if (lastSuggestion && !String(lastSuggestion).toLowerCase().startsWith("ai error")) {
-      setGameStatus("AI pick is ready. Click the tile you want to send.");
-    } else if (lastSuggestion) {
-      setGameStatus(lastSuggestion);
-    }
+    return;
   }
+  // Show the AI help again: rebuild the tile mark and the AI text.
+  const last = window.__lastSuggestion || "";
+  applySuggestion(last);
+  if (chosenIndex !== -1) {
+    setGameStatus(statusBeforeHide || "Answer sent.");
+  } else if (!last && currentAnswers.length) {
+    setGameStatus("AI is thinking...");
+  }
+}
+
+document.getElementById("hideAi").onclick = () => {
+  setAiHidden(!aiHidden);
 };
 
 document.getElementById("leave").onclick = () => {
