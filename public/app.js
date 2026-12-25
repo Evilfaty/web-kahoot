@@ -7,6 +7,7 @@ let timerInterval = null;
 let timerEnd = 0;
 let currentAnswers = [];
 let currentQuestionIndex = -1;
+let aiHidden = false;
 const SHAPES = ["triangle", "diamond", "circle", "square"];
 
 function normalize(text) {
@@ -116,6 +117,7 @@ async function submitAnswer(index) {
 }
 
 function applySuggestion(suggestion) {
+  window.__lastSuggestion = String(suggestion || "");
   const wrap = document.getElementById("answers");
   const tiles = wrap.querySelectorAll(".answer-tile");
   const pick = findSuggestedIndex(currentAnswers, suggestion);
@@ -137,7 +139,10 @@ function applySuggestion(suggestion) {
       tile.appendChild(label);
     }
   });
-  if (String(suggestion || "").toLowerCase().startsWith("ai error")) {
+  const isError = String(suggestion || "").toLowerCase().startsWith("ai error");
+  if (aiHidden) {
+    setGameStatus("");
+  } else if (isError) {
     setGameStatus(suggestion);
   } else if (suggestion) {
     setGameStatus("AI pick is ready. Click the tile you want to send.");
@@ -174,7 +179,7 @@ function renderQuestion(question, answers, suggestion, questionIndex, timeAvaila
   });
 
   startTimer(timeAvailable);
-  setGameStatus(suggestion ? "" : "AI is thinking...");
+  setGameStatus(suggestion || aiHidden ? "" : "AI is thinking...");
   applySuggestion(suggestion || "");
 }
 
@@ -236,6 +241,23 @@ document.getElementById("join").onclick = async () => {
     if (!stopped) pollTimer = setTimeout(poll, 700);
   };
   poll();
+};
+
+document.getElementById("hideAi").onclick = () => {
+  aiHidden = !aiHidden;
+  document.body.classList.toggle("ai-hidden", aiHidden);
+  document.getElementById("hideAi").classList.toggle("on", aiHidden);
+  document.getElementById("hideAi").title = aiHidden ? "Show AI help" : "Hide AI help";
+  if (aiHidden) {
+    setGameStatus("");
+  } else {
+    const lastSuggestion = window.__lastSuggestion || "";
+    if (lastSuggestion && !String(lastSuggestion).toLowerCase().startsWith("ai error")) {
+      setGameStatus("AI pick is ready. Click the tile you want to send.");
+    } else if (lastSuggestion) {
+      setGameStatus(lastSuggestion);
+    }
+  }
 };
 
 document.getElementById("leave").onclick = () => {
